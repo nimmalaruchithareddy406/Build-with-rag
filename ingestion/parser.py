@@ -19,10 +19,12 @@ class Document:
 class DocumentParser:
     """Parse and normalize documents from various formats"""
     
+    # Initializes the parser with a structured logger and a DocumentLoader instance.
     def __init__(self):
         self.logger = setup_logger("document_parser")
         self.loader = DocumentLoader()
     
+    # Loads a single file, converts each page into a Document object, and logs the result.
     def parse_file(self, file_path: Path) -> List[Document]:
         """Parse a single file into Document objects"""
         try:
@@ -63,6 +65,7 @@ class DocumentParser:
             )
             raise
     
+    # Recursively walks a directory, parses all supported files, and returns a combined list of Documents.
     def parse_directory(self, directory: Path) -> List[Document]:
         """Parse all supported files in a directory"""
         all_documents = []
@@ -75,3 +78,13 @@ class DocumentParser:
                 all_documents.extend(documents)
         
         return all_documents
+
+
+if __name__ == "__main__":
+    parser = DocumentParser()
+    data_dir = Path("data")
+    if data_dir.exists():
+        docs = parser.parse_directory(data_dir)
+        print(f"\nSuccessfully parsed {len(docs)} documents from '{data_dir}'.")
+    else:
+        print(f"Directory '{data_dir}' not found.")

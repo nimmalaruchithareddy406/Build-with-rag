@@ -10,9 +10,9 @@ from observability.langfuse import LangfuseTracer
 from vectordb.qdrant_client import QdrantManager
 from embeddings.embedder import Embedder
 import time
-from app import RAGPipeline
 
 
+# Sets up Streamlit session state with default instances for all RAG pipeline components.
 def initialize_session_state():
     """Initialize session state variables"""
     if 'messages' not in st.session_state:
@@ -33,6 +33,7 @@ def initialize_session_state():
         st.session_state.ingested = False
 
 
+# Runs the full ingestion pipeline (parse → enrich → chunk → embed → store) and stores results in session state.
 def ingest_documents():
     """Ingest documents into the vector database"""
     with st.spinner("Ingesting documents..."):
@@ -67,6 +68,7 @@ def ingest_documents():
             return False
 
 
+# Creates a Retriever instance to connect to an existing vector database for query answering.
 def load_pipeline():
     """Load the RAG pipeline components"""
     with st.spinner("Loading RAG pipeline..."):
@@ -78,6 +80,7 @@ def load_pipeline():
             return False
 
 
+# Entry point for the Streamlit app: renders the chat UI, sidebar, ingestion controls, and handles queries.
 def main():
     """Main Streamlit application"""
     st.set_page_config(

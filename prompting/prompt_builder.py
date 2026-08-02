@@ -7,9 +7,11 @@ from rag_logging.logger import setup_logger
 class PromptBuilder:
     """Build prompts for RAG - combining question, context, and instructions"""
     
+    # Initializes the prompt builder with a structured logger.
     def __init__(self):
         self.logger = setup_logger("prompt_builder")
     
+    # Assembles the full RAG prompt: combines the user question, retrieved context chunks (with sources/scores), and grounding instructions.
     def build_rag_prompt(
         self,
         question: str,
@@ -64,6 +66,24 @@ ANSWER:
         
         return prompt
     
+    # Returns a system-level prompt that sets the LLM's role as an enterprise knowledge assistant.
     def build_system_prompt(self) -> str:
         """Build a system prompt for the LLM"""
         return """You are a helpful Enterprise Knowledge Assistant. You answer questions based on the company's internal knowledge base. Always provide accurate, grounded answers based on the context provided."""
+
+
+if __name__ == "__main__":
+    from retrieval.retriever import Retriever
+
+    retriever = Retriever()
+    question = "How do I setup the VPN on my laptop in IT?"
+    retrieved_chunks = retriever.retrieve(question, top_k=2)
+
+    pb = PromptBuilder()
+    rag_prompt = pb.build_rag_prompt(question, retrieved_chunks)
+
+    print("\n--- Phase 8: Context Augmentation (Prompt Builder) Test ---")
+    print(rag_prompt)
+
+    if hasattr(retriever.qdrant, 'close'):
+        retriever.qdrant.close()

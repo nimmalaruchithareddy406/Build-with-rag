@@ -9,6 +9,7 @@ from rag_logging.logger import log_metadata, setup_logger
 class MetadataManager:
     """Enrich documents with structured metadata"""
     
+    # Sets up the logger and defines mappings for department names and document types.
     def __init__(self):
         self.logger = setup_logger("metadata_manager")
         
@@ -29,6 +30,7 @@ class MetadataManager:
             ".json": "Data",
         }
     
+    # Determines the department (HR, IT, Engineering, etc.) by checking the file's folder path.
     def extract_department(self, file_path: Path) -> str:
         """Extract department from file path"""
         for folder_name, department in self.department_mapping.items():
@@ -36,20 +38,24 @@ class MetadataManager:
                 return department
         return "General"
     
+    # Maps the file extension (.pdf, .docx, .md, .csv, .json) to a human-readable document type string.
     def extract_document_type(self, file_path: Path) -> str:
         """Extract document type from file extension"""
         suffix = file_path.suffix.lower()
         return self.document_type_mapping.get(suffix, "Unknown")
     
+    # Returns the file name without extension as the document name.
     def extract_document_name(self, file_path: Path) -> str:
         """Extract document name from file path"""
         return file_path.stem
     
+    # Performs basic language detection on the content (defaults to English).
     def detect_language(self, content: str) -> str:
         """Simple language detection (default to English)"""
         # In production, use a proper language detection library
         return "English"
     
+    # Attaches department, document name, type, and language metadata to a single Document.
     def enrich_document(self, document: Document) -> Document:
         """Enrich a document with metadata"""
         file_path = Path(document.source)
@@ -75,6 +81,7 @@ class MetadataManager:
         
         return document
     
+    # Iterates over a list of Documents and enriches each one with metadata.
     def enrich_documents(self, documents: list) -> list:
         """Enrich multiple documents with metadata"""
         enriched = []
@@ -82,3 +89,20 @@ class MetadataManager:
             enriched_doc = self.enrich_document(doc)
             enriched.append(enriched_doc)
         return enriched
+
+
+if __name__ == "__main__":
+    from ingestion.parser import DocumentParser
+
+    data_dir = Path("data")
+    if data_dir.exists():
+        # Step 1: Parse documents (Phase 1)
+        parser = DocumentParser()
+        raw_docs = parser.parse_directory(data_dir)
+
+        # Step 2: Enrich with Metadata (Phase 2)
+        manager = MetadataManager()
+        enriched_docs = manager.enrich_documents(raw_docs)
+        print(f"\nSuccessfully enriched {len(enriched_docs)} documents with metadata.")
+    else:
+        print(f"Directory '{data_dir}' not found.")

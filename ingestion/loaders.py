@@ -9,6 +9,7 @@ import csv
 class DocumentLoader:
     """Base class for document loaders"""
     
+    # Reads a PDF file page-by-page and extracts text content from each non-empty page.
     @staticmethod
     def load_pdf(file_path: Path) -> List[Dict[str, Any]]:
         """Load PDF document"""
@@ -25,6 +26,7 @@ class DocumentLoader:
                     })
         return pages
     
+    # Reads a Word (.docx) file, concatenates all paragraphs, and returns it as a single-page document.
     @staticmethod
     def load_docx(file_path: Path) -> List[Dict[str, Any]]:
         """Load DOCX document"""
@@ -46,6 +48,7 @@ class DocumentLoader:
         
         return pages
     
+    # Reads a Markdown (.md) file and returns its full text content as a single-page document.
     @staticmethod
     def load_markdown(file_path: Path) -> List[Dict[str, Any]]:
         """Load Markdown document"""
@@ -58,6 +61,7 @@ class DocumentLoader:
             "source": str(file_path)
         }]
     
+    # Reads a CSV file row-by-row using DictReader and joins all rows into a single text document.
     @staticmethod
     def load_csv(file_path: Path) -> List[Dict[str, Any]]:
         """Load CSV document"""
@@ -75,6 +79,7 @@ class DocumentLoader:
             "source": str(file_path)
         }]
     
+    # Reads a JSON file and pretty-prints it as indented text content.
     @staticmethod
     def load_json(file_path: Path) -> List[Dict[str, Any]]:
         """Load JSON document"""
@@ -89,6 +94,7 @@ class DocumentLoader:
             "source": str(file_path)
         }]
     
+    # Routes a file to the correct loader based on its extension (.pdf, .docx, .md, .csv, .json).
     @classmethod
     def load_document(cls, file_path: Path) -> List[Dict[str, Any]]:
         """Load document based on file extension"""
