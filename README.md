@@ -23,7 +23,7 @@ A production-style **Retrieval-Augmented Generation (RAG)** application that ans
 
 | Layer | Technology |
 |---|---|
-| **Language** | Python 3.10+ |
+| **Language** | Python 3.11.x |
 | **LLM** | [Groq](https://console.groq.com) — `llama-3.3-70b-versatile` (default) |
 | **Embeddings** | [Sentence Transformers](https://www.sbert.net) — `all-MiniLM-L6-v2` (384 dim) |
 | **Vector Database** | [Qdrant](https://qdrant.tech) (in-memory, no server required) |
@@ -45,7 +45,7 @@ A production-style **Retrieval-Augmented Generation (RAG)** application that ans
 ### 1. Clone the repository
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/csi-vnrvjiet/build-with-rag-workshop.git
 cd build-with-rag-workshop
 ```
 
