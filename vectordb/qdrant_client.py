@@ -10,10 +10,10 @@ from config import settings
 class QdrantManager:
     """Manage vector storage using Qdrant"""
     
-    # Connects to Qdrant (in-memory by default) and sets the collection name from config.
-    def __init__(self, location: str = ":memory:"):
-        # Initialize Qdrant client (in-memory mode)
-        self.client = QdrantClient(location=location)
+    # Connects to Qdrant and sets the collection name from config.
+    def __init__(self, location: str = "local_qdrant"):
+        # Initialize Qdrant client (local persistent mode)
+        self.client = QdrantClient(path=location)
         self.collection_name = settings.qdrant_collection_name
     
     # Creates a new Qdrant collection with cosine distance if it doesn't already exist.

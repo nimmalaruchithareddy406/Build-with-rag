@@ -75,8 +75,8 @@ class RAGPipeline:
         self.qdrant.create_collection(self.embedder.dimensions)
         self.qdrant.store_chunks(chunks, embeddings)
         
-        # Initialize retriever
-        self.retriever = Retriever()
+        # Initialize retriever with the populated Qdrant instance
+        self.retriever = Retriever(qdrant=self.qdrant, embedder=self.embedder)
         
         self.logger.info("Document ingestion complete")
         return len(chunks)
@@ -141,35 +141,67 @@ class RAGPipeline:
 def main():
     """Main entry point"""
     import argparse
-    
+
     parser = argparse.ArgumentParser(description="Enterprise Knowledge Assistant RAG Pipeline")
     parser.add_argument("--ingest", action="store_true", help="Ingest documents into vector database")
     parser.add_argument("--query", type=str, help="Ask a question")
     parser.add_argument("--data-dir", type=str, default="data", help="Data directory path")
     parser.add_argument("--top-k", type=int, default=5, help="Number of chunks to retrieve")
-    
+
     args = parser.parse_args()
-    
-    pipeline = RAGPipeline()
-    
-    if args.ingest:
-        print("Ingesting documents...")
-        num_chunks = pipeline.ingest_documents(args.data_dir)
-        print(f"Ingestion complete! Stored {num_chunks} chunks.")
-    
-    elif args.query:
-        print(f"Query: {args.query}")
-        result = pipeline.query(args.query, top_k=args.top_k)
-        print(f"\nAnswer:\n{result['answer']}")
-        print(f"\nRetrieved {len(result['retrieved_chunks'])} chunks")
-        print(f"Latency: {result['latency']:.2f}s")
-    
-    else:
-        print("Please specify --ingest or --query")
-        print("Example:")
+
+    if not args.ingest and not args.query:
+        print("Please specify --ingest, --query, or both.")
+        print("\nExamples:")
         print("  python app.py --ingest")
+        print("  python app.py --ingest --query 'How many annual leave days do employees get?'")
         print("  python app.py --query 'How many annual leave days do employees get?'")
+        return
+
+    pipeline = RAGPipeline()
+
+    # --- Ingestion stage ---
+    if args.ingest:
+        data_path = Path(args.data_dir)
+        if not data_path.exists():
+            print(f"\nData directory '{args.data_dir}' not found!")
+            print("    Please provide a valid directory with --data-dir.")
+            return
+
+        if not any(data_path.iterdir()):
+            print(f"\nData directory '{args.data_dir}' is empty!")
+            print("    Add documents to the directory before ingesting.")
+            return
+
+        print("Ingesting documents...")
+        try:
+            num_chunks = pipeline.ingest_documents(args.data_dir)
+            print(f"Ingestion complete! Stored {num_chunks} chunks.\n")
+        except Exception as e:
+            print(f"\nIngestion failed: {e}")
+            print("   Fix the issue above and try again.")
+            return
+
+    # --- Query stage ---
+    if args.query:
+        if pipeline.retriever is None:
+            pipeline.retriever = Retriever()
+
+        print(f"Query: {args.query}")
+        try:
+            result = pipeline.query(args.query, top_k=args.top_k)
+            print(f"\nAnswer:\n{result['answer']}")
+            print(f"\nRetrieved {len(result['retrieved_chunks'])} chunks")
+            print(f"Latency: {result['latency']:.2f}s")
+        except Exception as e:
+            if "not found" in str(e).lower() and "collection" in str(e).lower():
+                print(f"\nError: The knowledge base is empty.")
+                print("Please run the ingest command first:")
+                print("  python app.py --ingest")
+            else:
+                print(f"\nQuery failed: {e}")
 
 
 if __name__ == "__main__":
     main()
+

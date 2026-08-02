@@ -1,7 +1,10 @@
 from typing import List, Dict, Any
 from datasets import Dataset
 from ragas import evaluate
-from ragas.metrics import faithfulness, answer_relevancy, context_utilization, context_precision, context_recall
+from ragas.metrics._faithfulness import Faithfulness
+from ragas.metrics._answer_relevance import AnswerRelevancy
+from ragas.metrics._context_precision import LLMContextPrecisionWithoutReference, LLMContextPrecisionWithReference
+from ragas.metrics._context_recall import LLMContextRecall
 import sys
 import os
 sys.path.append('.')
@@ -55,14 +58,14 @@ class RAGASEvaluator:
         
         # Define metrics
         metrics = [
-            faithfulness,
-            answer_relevancy,
-            context_utilization,
+            Faithfulness(),
+            AnswerRelevancy(),
+            LLMContextPrecisionWithoutReference(),
         ]
         
         # Add context precision and recall if ground truths are available
         if ground_truths:
-            metrics.extend([context_precision, context_recall])
+            metrics.extend([LLMContextPrecisionWithReference(), LLMContextRecall()])
         
         try:
             # Run evaluation
