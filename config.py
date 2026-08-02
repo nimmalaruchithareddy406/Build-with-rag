@@ -13,9 +13,11 @@ class Settings(BaseSettings):
     # API Keys
     groq_api_key: str = Field(default="", env="GROQ_API_KEY")
     gemini_api_key: str = Field(default="", env="GEMINI_API_KEY")
+    openai_api_key: str = Field(default="", env="OPENAI_API_KEY")
     langfuse_public_key: Optional[str] = Field(default="", env="LANGFUSE_PUBLIC_KEY")
     langfuse_secret_key: Optional[str] = Field(default="", env="LANGFUSE_SECRET_KEY")
     langfuse_host: str = Field(default="https://cloud.langfuse.com", env="LANGFUSE_HOST")
+    langfuse_base_url: str = Field(default="https://cloud.langfuse.com", env="LANGFUSE_BASE_URL")
     
     # Qdrant
     qdrant_host: str = Field(default="localhost", env="QDRANT_HOST")
@@ -43,6 +45,7 @@ class Settings(BaseSettings):
     class Config:
         env_file = ".env"
         case_sensitive = False
+        extra = "ignore"
 
 
 settings = Settings()

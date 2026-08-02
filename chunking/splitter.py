@@ -19,6 +19,7 @@ class Chunk:
 class DocumentSplitter:
     """Split documents into chunks using Recursive Character Text Splitter"""
     
+    # Initializes the splitter with chunk size/overlap from config and creates the LangChain text splitter.
     def __init__(self, chunk_size: int = None, chunk_overlap: int = None):
         self.chunk_size = chunk_size or settings.chunk_size
         self.chunk_overlap = chunk_overlap or settings.chunk_overlap
@@ -32,6 +33,7 @@ class DocumentSplitter:
             separators=["\n\n", "\n", ". ", " ", ""]
         )
     
+    # Splits a single Document's content into Chunk objects, each inheriting the document's metadata.
     def split_document(self, document: Document) -> List[Chunk]:
         """Split a single document into chunks"""
         # Split the content
@@ -53,6 +55,7 @@ class DocumentSplitter:
         
         return chunks
     
+    # Splits a list of Documents into chunks, assigns globally unique IDs, and logs the result.
     def split_documents(self, documents: List[Document]) -> List[Chunk]:
         """Split multiple documents into chunks"""
         all_chunks = []
@@ -78,3 +81,26 @@ class DocumentSplitter:
         )
         
         return all_chunks
+
+
+if __name__ == "__main__":
+    from pathlib import Path
+    from ingestion.parser import DocumentParser
+    from metadata.metadata_manager import MetadataManager
+
+    data_dir = Path("data")
+    if data_dir.exists():
+        # Step 1: Parse documents (Phase 1)
+        parser = DocumentParser()
+        raw_docs = parser.parse_directory(data_dir)
+
+        # Step 2: Enrich metadata (Phase 2)
+        manager = MetadataManager()
+        enriched_docs = manager.enrich_documents(raw_docs)
+
+        # Step 3: Chunking (Phase 3)
+        splitter = DocumentSplitter()
+        chunks = splitter.split_documents(enriched_docs)
+        print(f"\nSuccessfully generated {len(chunks)} text chunks across all documents.")
+    else:
+        print(f"Directory '{data_dir}' not found.")

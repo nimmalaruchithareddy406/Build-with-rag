@@ -1,340 +1,423 @@
-# Enterprise Knowledge Assistant (RAG)
+# Build with RAG Workshop
 
-A production-style Retrieval-Augmented Generation (RAG) application that answers questions from an organization's internal knowledge base.
+A production-style **Retrieval-Augmented Generation (RAG)** application that answers questions from an organization's internal knowledge base. Built as a hands-on workshop to teach the complete RAG pipeline — from document ingestion to grounded answer generation.
+
+---
 
 ## Features
 
-- **Multi-format Document Support**: PDF, DOCX, Markdown, CSV, JSON
-- **Metadata Enrichment**: Automatic extraction of department, document type, and other metadata
-- **Intelligent Chunking**: Recursive character text splitting with overlap
-- **Semantic Search**: Vector embeddings using BAAI/bge-small-en-v1.5
-- **Query Understanding**: LLM-powered metadata filter extraction
-- **Context Augmentation**: RAG prompt building with retrieved context
-- **Grounded Answers**: Gemini LLM with citation instructions
-- **Evaluation**: RAGAS metrics for measuring pipeline quality
-- **Observability**: Langfuse integration for tracing and monitoring
-- **Structured Logging**: JSON logging for each pipeline stage
+- **Multi-format Document Support** — PDF, DOCX, Markdown, CSV, JSON
+- **Metadata Enrichment** — Automatic extraction of department, document type, language, and source
+- **Intelligent Chunking** — Recursive character text splitting with configurable size and overlap
+- **Semantic Search** — Dense vector embeddings via Sentence Transformers
+- **Query Understanding** — LLM-powered metadata filter extraction from natural language queries
+- **Context Augmentation** — RAG prompt construction with retrieved context and grounding instructions
+- **Grounded Answers** — LLM responses with source citations and hallucination guardrails
+- **Evaluation** — RAGAS metrics (Faithfulness, Answer Relevancy, Context Utilization) for pipeline quality
+- **Observability** — Langfuse integration for end-to-end request tracing and monitoring
+- **Structured Logging** — JSON-formatted logs for every pipeline stage
+
+---
 
 ## Tech Stack
 
-- **Backend**: Python, FastAPI
-- **LLM**: Google Gemini (gemini-1.5-flash)
-- **Embeddings**: BAAI/bge-small-en-v1.5
-- **Vector Database**: Qdrant (in-memory)
-- **Framework**: LangChain
-- **Evaluation**: RAGAS
-- **Observability**: Langfuse
-- **UI**: Streamlit
+| Layer | Technology |
+|---|---|
+| **Language** | Python 3.10+ |
+| **LLM** | [Groq](https://console.groq.com) — `llama-3.3-70b-versatile` (default) |
+| **Embeddings** | [Sentence Transformers](https://www.sbert.net) — `all-MiniLM-L6-v2` (384 dim) |
+| **Vector Database** | [Qdrant](https://qdrant.tech) (in-memory, no server required) |
+| **Framework** | [LangChain](https://www.langchain.com) (text splitting) |
+| **Evaluation** | [RAGAS](https://docs.ragas.io) |
+| **Observability** | [Langfuse](https://langfuse.com) |
+| **UI** | [Streamlit](https://streamlit.io) |
+| **Config** | Pydantic Settings + python-dotenv |
 
-## Installation
+---
 
-1. **Clone the repository**
+## Getting Started
+
+### Prerequisites
+
+- Python 3.11.x
+- A [Groq API key](https://console.groq.com/keys) (free tier available)
+
+### 1. Clone the repository
+
 ```bash
-cd rag
+git clone <repository-url>
+cd build-with-rag-workshop
 ```
 
-2. **Create virtual environment**
+### 2. Create a virtual environment
+
 ```bash
 python -m venv venv
-venv\Scripts\activate  # On Windows
-# or
-source venv/bin/activate  # On Linux/Mac
+
+# Windows
+venv\Scripts\activate
+
+# Linux / macOS
+source venv/bin/activate
 ```
 
-3. **Install dependencies**
+### 3. Install dependencies
+
 ```bash
 pip install -r requirements.txt
 ```
 
-4. **Configure environment variables**
+### 4. Configure environment variables
+
 ```bash
-# Copy the example .env file
-# Edit .env and add your API keys
+# Copy the example and fill in your keys
+cp .env.example .env
 ```
 
-Required environment variables:
-- `GEMINI_API_KEY`: Get from https://makersuite.google.com/app/apikey (free)
-- `LANGFUSE_PUBLIC_KEY`: Optional, get from https://langfuse.com
-- `LANGFUSE_SECRET_KEY`: Optional, get from https://langfuse.com
+Edit `.env` with your API keys:
+
+| Variable | Required | Description |
+|---|---|---|
+| `GROQ_API_KEY` | **Yes** | Get from [console.groq.com/keys](https://console.groq.com/keys) |
+| `GEMINI_API_KEY` | No | Fallback LLM for query understanding ([aistudio.google.com](https://aistudio.google.com/app/apikey)) |
+| `OPENAI_API_KEY` | No | Required only for RAGAS evaluation metrics |
+| `LANGFUSE_PUBLIC_KEY` | No | Get from [langfuse.com](https://langfuse.com) |
+| `LANGFUSE_SECRET_KEY` | No | Get from [langfuse.com](https://langfuse.com) |
+| `LANGFUSE_HOST` | No | Defaults to `https://cloud.langfuse.com` |
+
+---
 
 ## Project Structure
 
 ```
-enterprise-rag/
-├── app.py                          # Main orchestration script
-├── config.py                       # Configuration management
-├── .env                            # Environment variables
+build-with-rag-workshop/
+├── app.py                          # Main RAG pipeline orchestrator (CLI entry point)
+├── config.py                       # Pydantic-based configuration management
 ├── requirements.txt                # Python dependencies
-├── data/                           # Knowledge base documents
-│   ├── HR/                         # HR documents
-│   ├── IT/                         # IT documents
-│   ├── Engineering/                # Engineering documents
-│   ├── Company/                    # Company documents
-│   └── Images/                     # Images
-├── ingestion/                      # Document loading
-│   ├── loaders.py                  # File loaders
-│   └── parser.py                   # Document parser
-├── metadata/                       # Metadata enrichment
-│   └── metadata_manager.py         # Metadata extraction
-├── chunking/                       # Text chunking
-│   └── splitter.py                 # Document splitter
-├── embeddings/                     # Embedding generation
-│   └── embedder.py                 # Embedding model
-├── vectordb/                       # Vector storage
-│   └── qdrant_client.py            # Qdrant client
-├── retrieval/                      # Retrieval
-│   ├── query_understanding.py      # Query analysis
-│   └── retriever.py                # Vector search
-├── prompting/                      # Prompt building
-│   └── prompt_builder.py           # RAG prompt builder
-├── generation/                     # Answer generation
-│   └── llm.py                      # LLM interface
-├── evaluation/                     # Evaluation
-│   └── ragas_eval.py               # RAGAS metrics
-├── observability/                  # Observability
-│   └── langfuse.py                 # Langfuse tracing
-├── logging/                        # Logging
-│   └── logger.py                   # Structured logger
-├── ui/                             # User interface
-│   └── streamlit_app.py            # Streamlit UI
-└── utils/                          # Utilities
+├── .env.example                    # Environment variable template
+├── .gitignore
+│
+├── data/                           # Sample enterprise knowledge base
+│   ├── HR/                         # employee_handbook.md, leave_policy.md
+│   ├── IT/                         # vpn_setup.md, laptop_troubleshooting.md, printer_setup.md
+│   ├── Engineering/                # api_reference.json, deployment_guide.md
+│   └── Company/                    # faq.md, holidays.csv
+│
+├── ingestion/                      # Phase 1 — Document loading
+│   ├── loaders.py                  # Format-specific loaders (PDF, DOCX, MD, CSV, JSON)
+│   └── parser.py                   # Directory traversal & Document normalization
+│
+├── metadata/                       # Phase 2 — Metadata enrichment
+│   └── metadata_manager.py         # Department, doc type, language extraction
+│
+├── chunking/                       # Phase 3 — Text chunking
+│   └── splitter.py                 # RecursiveCharacterTextSplitter wrapper
+│
+├── embeddings/                     # Phase 4 — Embedding generation
+│   └── embedder.py                 # Sentence Transformer encoding
+│
+├── vectordb/                       # Phase 5 — Vector storage
+│   └── qdrant_client.py            # Qdrant collection management & search
+│
+├── retrieval/                      # Phases 6–7 — Query understanding & retrieval
+│   ├── query_understanding.py      # LLM-based metadata filter extraction
+│   └── retriever.py                # End-to-end retrieval pipeline
+│
+├── prompting/                      # Phase 8 — Prompt construction
+│   └── prompt_builder.py           # RAG prompt assembly with context & instructions
+│
+├── generation/                     # Phase 9 — Answer generation
+│   └── llm.py                      # Groq LLM client
+│
+├── evaluation/                     # Phase 10 — Pipeline evaluation
+│   └── ragas_eval.py               # RAGAS metrics (faithfulness, relevancy, etc.)
+│
+├── observability/                  # Phase 11 — Tracing & monitoring
+│   └── langfuse.py                 # Langfuse trace, span, and generation logging
+│
+├── rag_logging/                    # Structured logging
+│   └── logger.py                   # JSON log formatter & per-phase log helpers
+│
+├── ui/                             # Web interface
+│   └── streamlit_app.py            # Streamlit chat UI with ingestion & query
+│
+└── utils/                          # Utilities (placeholder)
 ```
 
 ## Usage
 
-### Command Line Interface
+### Command Line
 
-**Ingest documents into vector database:**
+**Ingest documents into the vector database:**
+
 ```bash
 python app.py --ingest
 ```
 
 **Ask a question:**
+
 ```bash
 python app.py --query "How many annual leave days do employees get?"
 ```
 
 **Custom data directory:**
+
 ```bash
 python app.py --ingest --data-dir /path/to/documents
 ```
 
 **Adjust retrieval count:**
+
 ```bash
 python app.py --query "What is the VPN setup process?" --top-k 3
 ```
 
-### Streamlit UI
+### Streamlit Web UI
 
-**Launch the web interface:**
 ```bash
 streamlit run ui/streamlit_app.py
 ```
 
 The UI provides:
-- Chat interface asking questions
-- Display of retrieved context chunks
-- Response time metrics
-- Adjustable Top-K settings
-- Example questions
+-  Chat interface for natural language questions
+-  Expandable retrieved context chunks with relevance scores
+-  Response time metrics
+-  Adjustable Top-K slider in the sidebar
+-  Example question buttons for quick exploration
+-  Knowledge base stats (document count, vector dimensions)
+
+### Running Individual Phases
+
+Each module includes a `__main__` block for standalone testing:
+
+```bash
+# Phase 1: Document ingestion
+python -m ingestion.parser
+
+# Phase 2: Metadata enrichment
+python -m metadata.metadata_manager
+
+# Phase 3: Chunking
+python -m chunking.splitter
+
+# Phase 4: Embedding generation
+python -m embeddings.embedder
+
+# Phase 5: Vector storage
+python -m vectordb.qdrant_client
+
+# Phase 6: Query understanding
+python -m retrieval.query_understanding
+
+# Phase 7: Retrieval
+python -m retrieval.retriever
+
+# Phase 8: Prompt building
+python -m prompting.prompt_builder
+
+# Phase 9: Answer generation
+python -m generation.llm
+
+# Phase 10: Evaluation
+python -m evaluation.ragas_eval
+
+# Phase 11: Observability
+python -m observability.langfuse
+```
+
+---
 
 ## Pipeline Stages
 
-### Phase 1: Document Ingestion
-Loads documents from multiple formats (PDF, DOCX, MD, CSV, JSON) and normalizes them into unified Document objects.
+The RAG pipeline is organized into 11 sequential phases:
 
-**Logging:**
-```
-Loading employee_handbook.md
-Pages: 1
-Characters: 4,521
-Status: Success
-```
+### Phase 1 · Document Ingestion
 
-### Phase 2: Metadata Enrichment
-Attaches structured metadata to documents including department, document type, language, and source.
+Loads documents from multiple formats (PDF, DOCX, MD, CSV, JSON) and normalizes them into unified `Document` objects with content, source path, and page number.
 
-**Logging:**
 ```
-Document: employee_handbook
-Metadata:
-  Department: HR
-  Type: Markdown
-  Language: English
+Loading employee_handbook.md → Pages: 1 | Characters: 3,538 | Status: ✓
+Loading api_reference.json   → Pages: 1 | Characters: 10,812 | Status: ✓
 ```
 
-### Phase 3: Chunking
-Splits documents into meaningful chunks using Recursive Character Text Splitter with configurable size and overlap.
+### Phase 2 · Metadata Enrichment
 
-**Logging:**
-```
-Chunk Size: 500
-Overlap: 100
-Generated Chunks: 15
-```
+Attaches structured metadata by analyzing folder paths and file extensions:
+- **Department**: inferred from folder name (HR, IT, Engineering, Company)
+- **Document type**: mapped from extension (PDF, Document, Markdown, Spreadsheet, Data)
+- **Language**: detected (defaults to English)
 
-### Phase 4: Embedding Generation
-Converts text chunks into vector embeddings using BAAI/bge-small-en-v1.5 (384 dimensions).
+### Phase 3 · Chunking
 
-**Logging:**
+Splits documents using LangChain's `RecursiveCharacterTextSplitter` with configurable size and overlap. Each chunk inherits the parent document's metadata.
+
 ```
-Embedding Model: BAAI/bge-small-en-v1.5
-Dimensions: 384
-Chunks Embedded: 74
-Time: 2.1 sec
+Chunk Size: 500 | Overlap: 100 | Generated Chunks: ~74
 ```
 
-### Phase 5: Vector Storage
-Stores vectors and metadata in Qdrant vector database.
+### Phase 4 · Embedding Generation
 
-**Logging:**
+Converts text chunks into 384-dimensional vector embeddings using Sentence Transformers (`all-MiniLM-L6-v2`). Batch-encodes with a progress bar.
+
 ```
-Collection: enterprise_docs
-Vectors Stored: 74
-Payload Stored: Yes
+Model: all-MiniLM-L6-v2 | Dimensions: 384 | Chunks Embedded: 74
 ```
 
-### Phase 6: Query Understanding
-Uses LLM to extract metadata filters from user queries when appropriate.
+### Phase 5 · Vector Storage
 
-**Logging:**
+Stores vectors and payload metadata in a Qdrant collection using cosine similarity. Runs in-memory by default — no external server required.
+
 ```
-User Query: How many leaves do employees get?
-Extracted Filters:
-  Department: HR
-  Type: Policy
+Collection: enterprise_docs | Vectors Stored: 74 | Distance: Cosine
 ```
 
-### Phase 7: Retrieval
-Performs vector search with optional metadata filters to retrieve relevant chunks.
+### Phase 6 · Query Understanding
 
-**Logging:**
+Uses the LLM to analyze user queries and extract metadata filters (department, document type) when keywords suggest a specific scope. Falls back to unfiltered search for general queries.
+
 ```
-Applied Filter: Department = HR
-Top K: 5
-Retrieved:
-  Chunk 21 - Score: 0.94
-  Chunk 8 - Score: 0.89
+Query: "What is the HR leave policy?" → Filters: { department: "HR" }
+Query: "Tell me about the company"    → Filters: {} (no filters applied)
 ```
 
-### Phase 8: Context Augmentation
-Builds the RAG prompt combining question, retrieved context, and instructions.
+### Phase 7 · Retrieval
 
-**Logging:**
-```
-Prompt:
-  Question: ...
-  Context: Chunk 21, Chunk 8, Chunk 4
-  Instructions: ...
-```
+Embeds the user query, applies extracted metadata filters, and performs cosine similarity search against the vector database. Returns the top-K most relevant chunks with scores.
 
-### Phase 9: Answer Generation
-Generates grounded answers using Gemini LLM with instructions to cite sources and avoid hallucination.
-
-**Logging:**
 ```
-Model: gemini-1.5-flash
-Prompt Tokens: 1,240
-Completion Tokens: 181
-Latency: 2.3 sec
+Top K: 5 | Filter: department = HR
+  Chunk 21 — Score: 0.94 | Source: leave_policy
+  Chunk  8 — Score: 0.89 | Source: employee_handbook
 ```
 
-### Phase 10: Evaluation
-Measures RAG pipeline quality using RAGAS metrics (Faithfulness, Answer Relevancy, Context Precision, Context Recall).
+### Phase 8 · Context Augmentation
 
-**Logging:**
+Assembles the full RAG prompt by combining the user question, retrieved context chunks (with source, page, and score annotations), and grounding instructions that enforce factual, citation-backed answers.
+
+### Phase 9 · Answer Generation
+
+Sends the augmented prompt to the Groq LLM (`llama-3.3-70b-versatile` by default). Logs token usage and latency.
+
 ```
-Faithfulness: 0.96
-Answer Relevancy: 0.91
-Context Precision: 0.88
+Model: llama-3.3-70b-versatile | Prompt Tokens: 1,240 | Completion: 181 | Latency: 0.8s
 ```
 
-### Phase 11: Observability
-Traces complete request lifecycle using Langfuse for production monitoring and debugging.
+### Phase 10 · Evaluation
 
-**Features:**
-- Complete trace of each request
+Measures RAG pipeline quality using RAGAS metrics. Requires an OpenAI API key.
+
+| Metric | Description |
+|---|---|
+| **Faithfulness** | Are answers grounded in the retrieved context? |
+| **Answer Relevancy** | Does the answer address the question? |
+| **Context Utilization** | Is the retrieved context used effectively? |
+| **Context Precision** | Are retrieved chunks relevant? (requires ground truth) |
+| **Context Recall** | Is all necessary context retrieved? (requires ground truth) |
+
+### Phase 11 · Observability
+
+Traces the complete request lifecycle using Langfuse:
+- Full trace per query (retrieval span + generation span)
 - Retrieved chunks with scores
-- Prompt and response
-- Latency and token usage
-- Cost tracking
-- Evaluation metrics
+- Prompt and response content
+- Token usage and latency
+- Session-level grouping
+
+---
 
 ## Sample Knowledge Base
 
-The project includes a realistic enterprise knowledge base:
+The project ships with a realistic enterprise knowledge base across 4 departments:
 
-**HR Department:**
-- Employee Handbook
-- Leave Policy
+| Department | Documents | Format |
+|---|---|---|
+| **HR** | Employee Handbook, Leave Policy | Markdown |
+| **IT** | VPN Setup Guide, Laptop Troubleshooting, Printer Setup | Markdown |
+| **Engineering** | API Reference, Deployment Guide | JSON, Markdown |
+| **Company** | FAQ, Holiday Calendar | Markdown, CSV |
 
-**IT Department:**
-- VPN Setup Guide
-- Laptop Troubleshooting
-- Printer Setup Guide
-
-**Engineering Department:**
-- API Reference (JSON)
-- Deployment Guide
-
-**Company:**
-- Holidays (CSV)
-- FAQ
+---
 
 ## Configuration
 
-Edit `config.py` or environment variables to customize:
+All settings are managed via `config.py` (Pydantic Settings) and can be overridden through environment variables or `.env`:
 
-- **Chunking**: `CHUNK_SIZE`, `CHUNK_OVERLAP`
-- **Retrieval**: `TOP_K`
-- **LLM**: `LLM_MODEL`, `LLM_TEMPERATURE`
-- **Embeddings**: `EMBEDDING_MODEL`, `EMBEDDING_DEVICE`
-- **Qdrant**: `QDRANT_HOST`, `QDRANT_PORT`
+| Category | Variables | Defaults |
+|---|---|---|
+| **LLM** | `LLM_MODEL`, `LLM_TEMPERATURE` | `llama-3.3-70b-versatile`, `0.7` |
+| **Embeddings** | `EMBEDDING_MODEL`, `EMBEDDING_DEVICE` | `all-MiniLM-L6-v2`, `cpu` |
+| **Chunking** | `CHUNK_SIZE`, `CHUNK_OVERLAP` | `500`, `100` |
+| **Retrieval** | `TOP_K` | `5` |
+| **Qdrant** | `QDRANT_HOST`, `QDRANT_PORT` | `localhost`, `6333` |
+
+---
 
 ## Development
 
 ### Adding New Document Types
 
-1. Add loader in `ingestion/loaders.py`
-2. Update file extension mapping in `DocumentLoader.load_document()`
+1. Add a static loader method in `ingestion/loaders.py`
+2. Register the new extension in `DocumentLoader.load_document()`
 
 ### Adding New Metadata Fields
 
-1. Update `metadata/metadata_manager.py`
-2. Add extraction logic in `enrich_document()`
+1. Add extraction logic in `metadata/metadata_manager.py`
+2. Update the `enrich_document()` method to include the new field
 
-### Custom Evaluation Metrics
+### Adding New Evaluation Metrics
 
-1. Add metrics to `evaluation/ragas_eval.py`
-2. Update evaluation pipeline in `app.py`
+1. Import additional RAGAS metrics in `evaluation/ragas_eval.py`
+2. Add them to the `metrics` list in the `evaluate()` method
+
+### Switching the LLM Provider
+
+The project uses Groq by default. To switch providers:
+
+1. Update `generation/llm.py` with the new client SDK
+2. Update `retrieval/query_understanding.py` (also uses the LLM for filter extraction)
+3. Set the corresponding API key in `.env`
+
+---
 
 ## Troubleshooting
 
 **Import errors:**
-- Ensure virtual environment is activated
+- Ensure the virtual environment is activated
 - Run `pip install -r requirements.txt`
 
 **Embedding model download issues:**
-- Model downloads automatically on first run
-- Ensure internet connection is available
-- Model size: ~100MB
+- The model downloads automatically on first run (~90 MB for `all-MiniLM-L6-v2`)
+- Ensure an internet connection is available
 
 **Qdrant connection issues:**
-- Default uses in-memory mode (no server needed)
-- For Docker: `docker run -p 6333:6333 qdrant/qdrant`
+- Default mode is **in-memory** — no external server needed
+- For persistent storage: `docker run -p 6333:6333 qdrant/qdrant`
 
-**Gemini API errors:**
-- Verify `GEMINI_API_KEY` is set in `.env`
-- Get free key from https://makersuite.google.com/app/apikey
+**Groq API errors:**
+- Verify `GROQ_API_KEY` is set in `.env`
+- Get a free key from [console.groq.com/keys](https://console.groq.com/keys)
+- Check rate limits on the Groq dashboard
+
+**RAGAS evaluation not running:**
+- RAGAS requires `OPENAI_API_KEY` to be set (it uses OpenAI for metric computation)
+- Without it, the evaluator setup is verified but metrics won't execute
+
+**Langfuse tracing disabled:**
+- Set both `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` in `.env`
+- Tracing is optional; the pipeline works without it
+
+---
 
 ## License
 
-This project is for educational purposes.
+This project is for educational and workshop purposes.
 
 ## Acknowledgments
 
-- LangChain for the framework
-- Qdrant for vector database
-- BAAI for embedding model
-- Google for Gemini LLM
-- RAGAS for evaluation metrics
+- [Groq](https://groq.com) — Ultra-fast LLM inference
+- [Sentence Transformers](https://www.sbert.net) — Embedding models
+- [Qdrant](https://qdrant.tech) — Vector database
+- [LangChain](https://www.langchain.com) — Text splitting utilities
+- [RAGAS](https://docs.ragas.io) — RAG evaluation framework
+- [Langfuse](https://langfuse.com) — LLM observability
+- [Streamlit](https://streamlit.io) — Web UI framework

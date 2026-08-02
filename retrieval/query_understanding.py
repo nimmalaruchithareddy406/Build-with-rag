@@ -8,6 +8,7 @@ from rag_logging.logger import log_query_understanding, setup_logger
 class QueryUnderstanding:
     """Understand user queries and extract metadata filters using LLM"""
     
+    # Initializes the LLM client (Groq or Gemini) for extracting metadata filters from queries.
     def __init__(self):
         self.logger = setup_logger("query_understanding")
         self.model = None
@@ -30,6 +31,7 @@ class QueryUnderstanding:
         except Exception as e:
             self.logger.warning(f"Failed to initialize LLM for query understanding: {e}")
     
+    # Sends the query to an LLM to extract department/document_type metadata filters as JSON.
     def extract_filters(self, query: str) -> Dict[str, Any]:
         """Extract metadata filters from the query using LLM"""
         
@@ -94,6 +96,7 @@ If a field is not mentioned, set it to null.
             self.logger.error(f"Error extracting filters: {e}")
             return {}
     
+    # Quick heuristic check: returns True if the query mentions any department-related keywords.
     def should_use_filters(self, query: str) -> bool:
         """Determine if filters should be applied based on query"""
         # Simple heuristic: if query mentions specific department keywords
@@ -105,3 +108,17 @@ If a field is not mentioned, set it to null.
                 return True
         
         return False
+
+
+if __name__ == "__main__":
+    qu = QueryUnderstanding()
+    sample_queries = [
+        "What is the HR leave policy for annual leaves?",
+        "How do I set up the printer in IT?",
+        "Tell me about company holidays."
+    ]
+
+    print("\n--- Phase 6: Query Understanding Test ---")
+    for q in sample_queries:
+        filters = qu.extract_filters(q)
+        print(f"Query: '{q}' -> Extracted Filters: {filters}")

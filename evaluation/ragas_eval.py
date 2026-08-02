@@ -12,6 +12,7 @@ from config import settings
 class RAGASEvaluator:
     """Evaluate RAG pipeline using RAGAS metrics"""
     
+    # Sets the OpenAI API key (required by RAGAS) and initializes the logger.
     def __init__(self):
         self.logger = setup_logger("ragas_evaluator")
         
@@ -22,6 +23,7 @@ class RAGASEvaluator:
         else:
             self.logger.warning("OPENAI_API_KEY not set. RAGAS evaluation requires it.")
     
+    # Runs RAGAS evaluation on a batch of Q&A pairs, computing faithfulness, relevancy, and context metrics.
     def evaluate(
         self,
         questions: List[str],
@@ -89,6 +91,7 @@ class RAGASEvaluator:
             self.logger.error(f"Error during evaluation: {e}")
             return {}
     
+    # Convenience wrapper to evaluate a single question-answer-context triple.
     def evaluate_single(
         self,
         question: str,
@@ -103,3 +106,22 @@ class RAGASEvaluator:
             contexts=[contexts],
             ground_truths=[ground_truth] if ground_truth else None
         )
+
+
+if __name__ == "__main__":
+    evaluator = RAGASEvaluator()
+    question = "How do I setup the VPN on my laptop in IT?"
+    answer = "To set up the VPN, install the VPN client from the IT portal and authenticate using your credentials."
+    contexts = [
+        "VPN Setup Guide: Install the VPN client software downloaded from the IT portal and sign in with your employee credentials."
+    ]
+
+    print("\n--- Phase 10: RAGAS Evaluation Test ---")
+    print(f"Question: '{question}'")
+    print(f"Answer: '{answer}'")
+
+    if not settings.openai_api_key:
+        print("\nNote: RAGAS requires OPENAI_API_KEY for metric LLM evaluation. Structured evaluator setup is verified.")
+    else:
+        scores = evaluator.evaluate_single(question, answer, contexts)
+        print(f"\nEvaluation Scores: {scores}")

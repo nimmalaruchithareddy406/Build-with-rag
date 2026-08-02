@@ -9,6 +9,7 @@ from pathlib import Path
 class StructuredFormatter(logging.Formatter):
     """Custom formatter for structured JSON logging"""
     
+    # Formats log records as structured JSON objects with timestamp, level, logger name, and extra data.
     def format(self, record: logging.LogRecord) -> str:
         log_data = {
             "timestamp": datetime.utcnow().isoformat(),
@@ -27,6 +28,7 @@ class StructuredFormatter(logging.Formatter):
         return json.dumps(log_data, indent=2)
 
 
+# Creates and configures a logger with structured JSON formatting for both console and file output.
 def setup_logger(name: str = "enterprise_rag", level: int = logging.INFO) -> logging.Logger:
     """Set up structured logger for the application"""
     
@@ -53,6 +55,7 @@ def setup_logger(name: str = "enterprise_rag", level: int = logging.INFO) -> log
     return logger
 
 
+# Logs a named pipeline phase along with its structured detail dictionary.
 def log_phase(logger: logging.Logger, phase: str, details: Dict[str, Any]):
     """Log a phase with structured details"""
     logger.info(
@@ -61,6 +64,7 @@ def log_phase(logger: logging.Logger, phase: str, details: Dict[str, Any]):
     )
 
 
+# Logs details of a document being loaded: filename, page count, character count, and status.
 def log_document_loading(logger: logging.Logger, filename: str, pages: int, characters: int, status: str):
     """Log document loading details"""
     logger.info(
@@ -74,6 +78,7 @@ def log_document_loading(logger: logging.Logger, filename: str, pages: int, char
     )
 
 
+# Logs the metadata (department, type, language, etc.) attached to a document.
 def log_metadata(logger: logging.Logger, document_name: str, metadata: Dict[str, Any]):
     """Log document metadata"""
     logger.info(
@@ -85,6 +90,7 @@ def log_metadata(logger: logging.Logger, document_name: str, metadata: Dict[str,
     )
 
 
+# Logs chunking results: chunk size, overlap, and total number of generated chunks.
 def log_chunking(logger: logging.Logger, chunk_size: int, overlap: int, num_chunks: int):
     """Log chunking details"""
     logger.info(
@@ -97,6 +103,7 @@ def log_chunking(logger: logging.Logger, chunk_size: int, overlap: int, num_chun
     )
 
 
+# Logs embedding generation details: model name, dimensions, chunk count, and time taken.
 def log_embeddings(logger: logging.Logger, model: str, dimensions: int, num_chunks: int, time_taken: float):
     """Log embedding generation details"""
     logger.info(
@@ -110,6 +117,7 @@ def log_embeddings(logger: logging.Logger, model: str, dimensions: int, num_chun
     )
 
 
+# Logs the collection name and number of vectors stored in the vector database.
 def log_vector_storage(logger: logging.Logger, collection: str, num_vectors: int):
     """Log vector storage details"""
     logger.info(
@@ -121,6 +129,7 @@ def log_vector_storage(logger: logging.Logger, collection: str, num_vectors: int
     )
 
 
+# Logs the user query and the metadata filters extracted by the LLM.
 def log_query_understanding(logger: logging.Logger, query: str, filters: Dict[str, Any]):
     """Log query understanding and extracted filters"""
     logger.info(
@@ -132,6 +141,7 @@ def log_query_understanding(logger: logging.Logger, query: str, filters: Dict[st
     )
 
 
+# Logs retrieval results: applied filters, top_k setting, and the scored chunk results.
 def log_retrieval(logger: logging.Logger, filters: Dict[str, Any], top_k: int, results: list):
     """Log retrieval details"""
     logger.info(
@@ -145,6 +155,7 @@ def log_retrieval(logger: logging.Logger, filters: Dict[str, Any], top_k: int, r
     )
 
 
+# Logs LLM generation metrics: model name, prompt/completion token counts, and latency.
 def log_generation(logger: logging.Logger, model: str, prompt_tokens: int, completion_tokens: int, latency: float):
     """Log LLM generation details"""
     logger.info(
@@ -158,6 +169,7 @@ def log_generation(logger: logging.Logger, model: str, prompt_tokens: int, compl
     )
 
 
+# Logs RAGAS evaluation metric scores (faithfulness, relevancy, precision, recall).
 def log_evaluation(logger: logging.Logger, metrics: Dict[str, float]):
     """Log evaluation metrics"""
     logger.info(

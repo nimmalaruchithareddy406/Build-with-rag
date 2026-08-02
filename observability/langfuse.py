@@ -10,6 +10,7 @@ from rag_logging.logger import setup_logger
 class LangfuseTracer:
     """Trace RAG pipeline using Langfuse for observability"""
     
+    # Initializes the Langfuse client with API keys from settings; disables tracing if keys are missing.
     def __init__(self):
         self.logger = setup_logger("langfuse_tracer")
         self.session_id = str(uuid.uuid4())
@@ -34,6 +35,7 @@ class LangfuseTracer:
             self.enabled = False
             self.logger.info("Langfuse tracing disabled (no API keys)")
     
+    # Creates a new Langfuse trace for a user query, tagging it with session and model info.
     def create_trace(self, query: str) -> Any:
         """Create a new trace for a request"""
         if not self.enabled:
@@ -53,6 +55,7 @@ class LangfuseTracer:
             self.logger.error(f"Failed to create trace: {e}")
             return None
     
+    # Logs the retrieval step (query, top_k, retrieved chunks with scores) as a span in the trace.
     def log_retrieval(
         self,
         trace: Any,
@@ -90,6 +93,7 @@ class LangfuseTracer:
         except Exception as e:
             self.logger.error(f"Failed to log retrieval: {e}")
     
+    # Logs the LLM generation step (prompt, answer, model, tokens, latency) as a span in the trace.
     def log_generation(
         self,
         trace: Any,
@@ -122,6 +126,7 @@ class LangfuseTracer:
         except Exception as e:
             self.logger.error(f"Failed to log generation: {e}")
     
+    # Finalizes the trace with the answer output and optional metadata, then flushes to Langfuse.
     def end_trace(self, trace: Any, answer: str, metadata: Dict[str, Any] = None):
         """End the trace with final output and flush"""
         if not self.enabled or not trace:
@@ -141,6 +146,7 @@ class LangfuseTracer:
         except Exception as e:
             self.logger.error(f"Failed to end trace: {e}")
     
+    # Forces all pending Langfuse traces to be sent to the server immediately.
     def flush(self):
         """Manually flush all pending traces"""
         if self.enabled and self.langfuse:
@@ -149,3 +155,19 @@ class LangfuseTracer:
                 self.logger.info("Langfuse traces flushed")
             except Exception as e:
                 self.logger.error(f"Failed to flush traces: {e}")
+
+
+if __name__ == "__main__":
+    print("\n--- Observability (Langfuse Tracing) Setup Test ---")
+    tracer = LangfuseTracer()
+
+    if tracer.enabled:
+        query = "How do I setup VPN on my laptop?"
+        trace = tracer.create_trace(query)
+        tracer.log_retrieval(trace, query, [], top_k=3)
+        tracer.end_trace(trace, "Test answer for observability check.")
+        tracer.flush()
+        print("Langfuse tracing is ENABLED and trace was sent successfully!")
+    else:
+        print("Langfuse tracing is DISABLED (no LANGFUSE_PUBLIC_KEY or LANGFUSE_SECRET_KEY set in .env).")
+        print("Set LANGFUSE_PUBLIC_KEY and LANGFUSE_SECRET_KEY in .env to enable observability tracing.")

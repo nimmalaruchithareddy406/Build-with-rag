@@ -28,6 +28,7 @@ from config import settings
 class RAGPipeline:
     """Complete RAG pipeline orchestration"""
     
+    # Initializes all pipeline stage components (parser, metadata, splitter, LLM, evaluator, tracer).
     def __init__(self):
         self.logger = setup_logger("rag_pipeline")
         self.parser = DocumentParser()
@@ -41,6 +42,7 @@ class RAGPipeline:
         self.evaluator = RAGASEvaluator()
         self.tracer = LangfuseTracer()
     
+    # Runs Stages 1-5 sequentially: parse docs, enrich metadata, chunk, embed, and store in Qdrant.
     def ingest_documents(self, data_dir: str = None):
         """Phase 1-5: Ingest documents and store in	vector database"""
         data_dir = data_dir or settings.data_dir
@@ -79,6 +81,7 @@ class RAGPipeline:
         self.logger.info("Document ingestion complete")
         return len(chunks)
     
+    # Runs Stages 6-9: understands the query, retrieves chunks, builds prompt, generates an answer, and traces everything.
     def query(self, question: str, top_k: int = None) -> dict:
         """Process a user query through the RAG pipeline"""
         top_k = top_k or settings.top_k
@@ -126,6 +129,7 @@ class RAGPipeline:
             "completion_tokens": result['completion_tokens']
         }
     
+    # Runs Stage 10: evaluates RAG output quality using RAGAS metrics against provided test data.
     def evaluate(self, questions: list, answers: list, contexts: list, ground_truths: list = None) -> dict:
         """Phase 10: Evaluate RAG pipeline using RAGAS"""
         log_phase(self.logger, "Evaluation", {"questions": len(questions)})
@@ -133,6 +137,7 @@ class RAGPipeline:
         return metrics
 
 
+# CLI entry point: parses --ingest and --query arguments to run the pipeline from the command line.
 def main():
     """Main entry point"""
     import argparse

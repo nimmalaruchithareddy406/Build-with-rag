@@ -10,6 +10,7 @@ from rag_logging.logger import log_generation, setup_logger
 class LLMGenerator:
     """Generate answers using Groq LLM"""
     
+    # Initializes the Groq LLM client with the API key and model name from settings.
     def __init__(self):
         self.logger = setup_logger("llm_generator")
         
@@ -23,6 +24,7 @@ class LLMGenerator:
             self.client = None
             self.model = None
     
+    # Sends a single user prompt to the LLM and returns the answer, token counts, and latency.
     def generate(self, prompt: str) -> Dict[str, Any]:
         """Generate an answer from the prompt"""
         
@@ -79,6 +81,7 @@ class LLMGenerator:
                 "latency": time.time() - start_time
             }
     
+    # Sends both a system prompt and a user prompt to the LLM for more controlled generation.
     def generate_with_system_prompt(self, system_prompt: str, user_prompt: str) -> Dict[str, Any]:
         """Generate with system prompt"""
         
@@ -135,3 +138,27 @@ class LLMGenerator:
                 "completion_tokens": 0,
                 "latency": time.time() - start_time
             }
+
+
+if __name__ == "__main__":
+    from retrieval.retriever import Retriever
+    from prompting.prompt_builder import PromptBuilder
+
+    question = "How do I setup the VPN on my laptop in IT?"
+    print(f"\n--- Phase 9: Answer Generation Test ---")
+    print(f"Question: '{question}'\n")
+
+    retriever = Retriever()
+    retrieved_chunks = retriever.retrieve(question, top_k=2)
+
+    pb = PromptBuilder()
+    prompt = pb.build_rag_prompt(question, retrieved_chunks)
+
+    llm = LLMGenerator()
+    result = llm.generate(prompt)
+
+    print(f"Generated Answer:\n{result['answer']}\n")
+    print(f"Metrics -> Model: {result.get('model')}, Prompt Tokens: {result.get('prompt_tokens')}, Completion Tokens: {result.get('completion_tokens')}, Latency: {result.get('latency'):.2f}s")
+
+    if hasattr(retriever.qdrant, 'close'):
+        retriever.qdrant.close()
